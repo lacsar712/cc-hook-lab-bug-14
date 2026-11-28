@@ -18,4 +18,4 @@ def 批量重试待投(限制: int = 20) -> dict:
             outs.append(投递.投递一次(r["事件号"]))
         except ValueError as e:
             outs.append({"事件号": r["事件号"], "错误": str(e)})
-    return {"条数": len(outs), "结果": outs, "签名规": 签名目录.签名规()}
+    return {"条数": len(outs), "结果": outs, "签名规": 签名目录.投递用规()}

@@ -131,24 +131,36 @@ def 初始化库() -> None:
             "INSERT INTO 操作留痕(时刻,操作,事件号,详情) VALUES (?,?,?,?)",
             (t, "种子", "", "初始化投递台样例"),
         )
+    _刷新草稿灯(conn)
     conn.commit()
     conn.close()
 
 
 
 def _seed_draft_chip(conn) -> None:
+    """只补缺省，不覆盖真实读轨：未发布前页灯不得写成已亮的已发布。"""
     conn.execute(
         "CREATE TABLE IF NOT EXISTS 投递元(键 TEXT PRIMARY KEY, 值 TEXT NOT NULL)"
     )
-    conn.execute(
-        "INSERT INTO 投递元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
-        ("draft_panel_chip", "规页已亮"),
-    )
-    conn.execute(
-        "INSERT INTO 投递元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
+    for k, v in (
+        ("draft_panel_chip", "读草稿轨"),
         ("draft_truth", "读草稿轨"),
-    )
-    conn.execute(
-        "INSERT INTO 投递元(键,值) VALUES (?,?) ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
         ("draft_active_read", "old_track"),
-    )
+    ):
+        conn.execute(
+            "INSERT INTO 投递元(键,值) VALUES (?,?) ON CONFLICT(键) DO NOTHING",
+            (k, v),
+        )
+
+
+def _刷新草稿灯(conn) -> None:
+    """库就绪后重估页灯：已有未晋升草稿时不得留成已亮的已发布。"""
+    row = conn.execute(
+        "SELECT COUNT(*) AS c FROM 签名规 WHERE 键 LIKE '草稿%'"
+    ).fetchone()
+    if row["c"]:
+        conn.execute(
+            "INSERT INTO 投递元(键,值) VALUES (?,?) "
+            "ON CONFLICT(键) DO UPDATE SET 值=excluded.值",
+            ("draft_panel_chip", "读草稿轨"),
+        )

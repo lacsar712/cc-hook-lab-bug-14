@@ -184,6 +184,37 @@ def create_app() -> Flask:
 
 
 
+    @app.get("/api/签名规/草稿")
+    def api_签名规草稿():
+        return jsonify(签名目录.草稿())
+
+    @app.get("/api/签名规/对照")
+    def api_签名规对照():
+        return jsonify(签名目录.对照())
+
+    @app.get("/api/签名规/策略摘要")
+    def api_签名规策略摘要():
+        return jsonify(签名目录.策略摘要())
+
+    @app.post("/api/签名规/草稿")
+    def api_签名规草稿保存():
+        body = request.get_json(force=True, silent=True) or {}
+        期望 = body.pop("期望修订", None)
+        try:
+            return jsonify(签名目录.保存草稿(body, 期望修订=期望))
+        except 签名目录.草稿冲突 as e:
+            return jsonify({"错误": str(e), "冲突": True}), 409
+        except ValueError as e:
+            return jsonify({"错误": str(e)}), 400
+
+    @app.post("/api/签名规/发布")
+    def api_签名规发布():
+        body = request.get_json(force=True, silent=True) or {}
+        try:
+            return jsonify(签名目录.发布草稿(str(body.get("形态") or "")))
+        except ValueError as e:
+            return jsonify({"错误": str(e)}), 400
+
     @app.get("/api/draft/看板")
     def api_draft_board():
         return jsonify(draft_svc.dashboard())
@@ -191,7 +222,10 @@ def create_app() -> Flask:
     @app.post("/api/draft/动作")
     def api_draft_action():
         body = request.get_json(force=True, silent=True) or {}
-        return jsonify(draft_svc.commit_action(body))
+        try:
+            return jsonify(draft_svc.commit_action(body))
+        except ValueError as e:
+            return jsonify({"错误": str(e)}), 400
 
     @app.post("/api/draft/半修展示")
     def api_draft_half():

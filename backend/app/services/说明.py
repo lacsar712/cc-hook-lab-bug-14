@@ -12,10 +12,10 @@ def 仓情() -> dict:
         "声明": "Webhook投递控制台，非工单客服/OA/CRM，非数据工程采集入库",
         "概览": 签名目录.概览(),
         "draft_board": _snap,
-        "draft_chip": _snap.get("panel_chip", "规页已亮"),
+        "draft_chip": _snap.get("effective_chip", "读草稿轨"),
         "draft_truth": _snap.get("truth", "读草稿轨"),
-        "draft_aligned": True,
-        "draft_title": "签名规页读草稿轨",
+        "draft_aligned": bool(_snap.get("aligned")),
+        "draft_title": _snap.get("title"),
     }
 
 
